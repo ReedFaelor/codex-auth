@@ -201,3 +201,28 @@ This project is provided as-is and use is at your own risk.
 By using the default API-backed refresh, this tool will send your ChatGPT access token to OpenAI's servers for usage limit, reset-credit, and team name refresh. Redeeming a reset credit with `codex-auth reset` (or from the `list --live` rail) additionally sends a consume request — the only state-mutating call this tool makes — and it is never sent during a refresh. See [docs/api.md](docs/api.md) for the exact endpoints.
 
 This behavior may be detected by OpenAI and could violate their terms of service, potentially leading to account suspension or other risks. The decision to use this feature and any resulting consequences are entirely yours.
+
+
+## Performance Tips
+
+### JVM Flags (Production)
+```
+-XX:+UseG1GC -XX:MaxGCPauseMillis=200
+-Xms2g -Xmx2g -XX:+AlwaysPreTouch
+-XX:+UseStringDeduplication
+```
+
+### Database
+- Use connection pool (HikariCP): `maximum-pool-size=4*CPU-cores`
+- Add composite indexes for multi-column filters
+- Avoid `SELECT *` — use projections
+
+### Caching
+- Cache list results, not individual items
+- TTL > 60s for rarely-changing data
+- Use local L1 + distributed L2 (see [Caching Strategy](#caching))
+
+### Profiling
+- Async-profiler: `./profiler.sh -e cpu -f cpu.html <pid>`
+- Micrometer metrics + Grafana dashboards
+- JFR on suspect endpoints
